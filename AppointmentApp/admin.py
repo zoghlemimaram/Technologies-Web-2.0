@@ -7,10 +7,10 @@ from django.utils import timezone
 from .models import Appointment
 
 
-class DateRangeFilter(admin.SimpleListFilter):
+class DateAppointmentFilter(admin.SimpleListFilter):
 
     title = "Date du rendez-vous"
-    parameter_name = "date_range"
+    parameter_name = "filter"
 
     def lookups(self, request, model_admin):
         return [
@@ -25,16 +25,15 @@ class DateRangeFilter(admin.SimpleListFilter):
 
         if self.value() == "today":
             return queryset.filter(
-                appointment_date__date=today
+                appointment_date=today
             )
 
         elif self.value() == "week":
-            start_week = today - timedelta(days=today.weekday())
-            end_week = start_week + timedelta(days=7)
+            start = today - timedelta(days=today.weekday())
+            end = start + timedelta(days=6)
 
             return queryset.filter(
-                appointment_date__date__gte=start_week,
-                appointment_date__date__lt=end_week
+                appointment_date__range=(start, end)
             )
 
         elif self.value() == "upcoming":
@@ -80,7 +79,7 @@ class AppointmentAdmin(admin.ModelAdmin):
     list_filter = (
         "status",
         "doctor",
-        DateRangeFilter,
+        DateAppointmentFilter,
     )
 
     search_fields = (
