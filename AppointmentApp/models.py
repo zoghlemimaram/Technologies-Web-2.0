@@ -2,6 +2,7 @@
 from django.db import models
 from AccountApp.models import Doctor, Patient
 from django.core.exceptions import ValidationError
+from django.core.validators import FileExtensionValidator
 from django.utils import timezone
 
 
@@ -11,8 +12,9 @@ class Appointment(models.Model):
 
     prescription = models.FileField(
         upload_to='prescriptions/',
+        blank=True,
         null=True,
-        blank=True
+        validators=[FileExtensionValidator(allowed_extensions=['pdf'])]
     )
 
     class Status(models.TextChoices):
@@ -34,39 +36,54 @@ class Appointment(models.Model):
     appointment_date = models.DateTimeField()
 
     doctor = models.ForeignKey(
-        Doctor,
+        'AccountApp.Doctor',
         on_delete=models.CASCADE,
-        related_name="appointments"
+        related_name='appointments'
     )
 
     patient = models.ForeignKey(
-        Patient,
+        'AccountApp.Patient',
         on_delete=models.CASCADE,
-        related_name="appointments"
+        related_name='appointments'
     )
 
     def clean(self):
-        date_is_new_or_changed = self._state.adding or not (
-            Appointment.objects.filter(
-                pk=self.pk,
-                appointment_date=self.appointment_date
-            ).exists()
-        )
+        super().clean()
 
-        if date_is_new_or_changed and self.appointment_date <= timezone.now():
-            raise ValidationError(
-                "La date du rdv doit être postérieure à la date d'aujourd'hui"
+        date_is_new_or_changed = self._state.adding
+
+        if self.pk:
+            old_date = Appointment.objects.filter(
+                pk=self.pk
+            ).values_list('appointment_date', flat=True).first()
+
+            date_is_new_or_changed = (
+                old_date != self.appointment_date
             )
 
+        if (
+            date_is_new_or_changed
+            and self.appointment_date
+            and self.appointment_date <= timezone.now()
+        ):
+            raise ValidationError({
+                'appointment_date':
+                "La date du rendez-vous doit être postérieure à maintenant."
+            })
+
     class Meta:
-        ordering = ["-appointment_date"]
         constraints = [
             models.UniqueConstraint(
-                fields=["doctor", "appointment_date"],
-                name="unique_patient_doctor_date",
-                violation_error_message="Ce docteur possède un rdv avec cette date"
+                fields=['doctor', 'appointment_date'],
+                name='unique_doctor_appointment_date'
             )
         ]
 
+        ordering = ['appointment_date']
+
     def __str__(self):
-        return f"Le rdv est pour la raison {self.reason}"
+        return (
+            f"Rendez-vous de {self.patient} "
+            f"avec {self.doctor} "
+            f"le {self.appointment_date}"
+        )

@@ -1,42 +1,127 @@
 
+from datetime import timedelta
+
 from django.contrib import admin
+from django.utils import timezone
+
 from .models import Appointment
 
-@admin.action(description="make them confirmed")
-def confirmed_appointment(model,req,queryset):
-    queryset.update(status="CONFIRMED")
+
+class DateRangeFilter(admin.SimpleListFilter):
+
+    title = "Date du rendez-vous"
+    parameter_name = "date_range"
+
+    def lookups(self, request, model_admin):
+        return [
+            ("today", "Aujourd'hui"),
+            ("week", "Cette semaine"),
+            ("upcoming", "À venir"),
+        ]
+
+    def queryset(self, request, queryset):
+
+        today = timezone.localdate()
+
+        if self.value() == "today":
+            return queryset.filter(
+                appointment_date__date=today
+            )
+
+        elif self.value() == "week":
+            start_week = today - timedelta(days=today.weekday())
+            end_week = start_week + timedelta(days=7)
+
+            return queryset.filter(
+                appointment_date__date__gte=start_week,
+                appointment_date__date__lt=end_week
+            )
+
+        elif self.value() == "upcoming":
+            return queryset.filter(
+                appointment_date__gt=timezone.now()
+            )
+
+
+class AppointmentInline(admin.StackedInline):
+
+    model = Appointment
+    extra = 0
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.action(description="Confirmer les rendez-vous sélectionnés")
+def confirm_appointments(modeladmin, request, queryset):
+
+    queryset.update(
+        status=Appointment.Status.CONFIRMED
+    )
+
+
+@admin.action(description="Annuler les rendez-vous sélectionnés")
+def cancel_appointments(modeladmin, request, queryset):
+
+    queryset.update(
+        status=Appointment.Status.CANCELLED
+    )
+
 
 @admin.register(Appointment)
-class AppointmentAdminPers(admin.ModelAdmin):
-    actions=[confirmed_appointment]
+class AppointmentAdmin(admin.ModelAdmin):
+
     list_display = (
-        "reason",
-        "status",
+        "appointment_date",
+        "doctor",
+        "patient",
         "duration_minutes",
-        "appointment_date"
+        "status",
     )
 
     list_filter = (
         "status",
-        "appointment_date"
+        "doctor",
+        DateRangeFilter,
     )
-    list_editable = ("status",)
-    search_fields = ("status", "reason")
+
+    search_fields = (
+        "patient__first_name",
+        "patient__last_name",
+        "patient__national_id",
+        "doctor__first_name",
+        "doctor__last_name",
+        "doctor__license_number",
+    )   
+
     ordering = ("-appointment_date",)
-    list_per_page = 2
+
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )
 
     fieldsets = (
-        ('Description', {
-            'fields': ("reason", "status", "prescription")
+        ("Participants", {
+            "fields": ("doctor", "patient")
         }),
-        ('Date + Duration', {
-            'fields': ("appointment_date", "duration_minutes")
+
+        ("Planification", {
+            "fields": (
+                "appointment_date",
+                "duration_minutes",
+                "status",
+            )
         }),
-        ('Patients/Doctors', {
-            'fields': ("doctor", "patient")
+
+        ("Dossier", {
+            "fields": ("reason", "prescription")
         }),
-        ('Planification', {
-            'fields': ("created_at", "updated_at")
-        })
+
+        ("Suivi", {
+            "fields": ("created_at", "updated_at")
+        }),
     )
-    readonly_fields = ("created_at", "updated_at")
+
+    actions = [
+        confirm_appointments,
+        cancel_appointments,
+    ]
