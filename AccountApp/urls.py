@@ -4,7 +4,7 @@ from .views import *
 
 urlpatterns = [
     path('home/<str:name>', home, name='homePage'),
-    path('specialities/',ListSpecialityView.as_view(),name='listeSpecialites'),
-    path('specialities/<int:id>/',detailSpeciality,name='detailSpeciality'),
-    path('specialities/create',AddSpecialityView.as_view(),name='addSpeciality')
+    path('specialties/',ListSpecialtyView.as_view(),name='listeSpecialties'),
+    path('specialties/<int:id>/',detailSpecialty,name='detailSpecialty'),
+    path('specialties/create',AddSpecialtyView.as_view(),name='addSpecialty')
 ]

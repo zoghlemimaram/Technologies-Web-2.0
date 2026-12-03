@@ -1,33 +1,34 @@
 from django.shortcuts import render
-from django.http import HttpResponse
-from .models import Speciality
+from django.http import HttpResponse, Http404
+from .models import Specialty
 from django.views.generic import ListView, CreateView
+from django.urls import reverse_lazy
 
 
 # Create your views here.
 def home(req,name):
     return HttpResponse(f"Hello {name} !!!")
 
-#def listSpecialities(request):
-#    liste=Speciality.objects.all()
-#    return render(request, "accounts/liste.html",{'specialities':liste})
+#def listespecialties(request):
+#    liste=Specialty.objects.all()
+#    return render(request, "accounts/liste.html",{'specialties':liste})
 
-class ListSpecialityView(ListView):
-    model = Speciality
+class ListSpecialtyView(ListView):
+    model = Specialty
     template_name = "accounts/liste.html"
-    context_object_name = "Specialities"
+    context_object_name = "specialties"
 
-class AddSpecialityView(CreateView):
-    model = Speciality
+class AddSpecialtyView(CreateView):
+    model = Specialty
     template_name = "accounts/form.html"
     fields = '__all__'
-    success_url= reverse_lazy('listeSpecialites')
+    success_url = reverse_lazy('listeSpecialties')
 
-def detailSpeciality(req, id):
+def detailSpecialty(req, id):
     try:
-        speciality = Speciality.objects.get(pk=id)
-        liste_docs = speciality.doctors.all()
-    except Speciality.DoesNotExist:
-        return Http404("this speciality does not exist")
+        specialty = Specialty.objects.get(pk=id)
+        liste_docs = specialty.doctors.all()
+    except Specialty.DoesNotExist:
+        raise Http404("This specialty does not exist")
 
-    return render(req, "accounts/details_speciality.html",{'spec':speciality,'doctors':liste_docs})
+    return render(req, "accounts/detail_specialty.html",{'spec':specialty,'doctors':liste_docs})

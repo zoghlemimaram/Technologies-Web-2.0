@@ -1,0 +1,7 @@
+<h1>Detail of Specialty {{spec.id}}</h1>
+Specialty Name: {{spec.name}}
+<ul>
+  {% for d in doctors %}
+  <li><a href="{% url 'detailSpecialty' spec.pk %}">{{d.username}}</a></li>
+  {% endfor %}
+</ul>
